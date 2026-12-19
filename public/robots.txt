@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://abdulmuzammil.pages.dev/sitemap-index.xml
