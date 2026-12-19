@@ -20,7 +20,7 @@ Node 22.23 or newer.
 
 | What | Where |
 |---|---|
-| Name, email, booking link, social links | `src/data/site.ts` (empty links are hidden) |
+| Name, email, booking link, social links, analytics token | `src/data/site.ts` (empty values are hidden / switched off) |
 | Services, process, experience, achievements, toolkit | `src/data/content.ts` |
 | Projects | `src/content/projects/*.md` |
 | Résumé PDF | `public/Abdul-Muzammil-Resume.pdf` |

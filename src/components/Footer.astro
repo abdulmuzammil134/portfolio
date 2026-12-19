@@ -12,7 +12,10 @@ const year = new Date().getFullYear();
 
 <footer class="border-t border-line">
   <div class="container-page flex flex-col gap-4 py-10 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
-    <p>© {year} {site.name} · {site.studio} · {site.location}</p>
+    <div class="space-y-1">
+      <p>© {year} {site.name} · {site.studio} · {site.location}</p>
+      {site.analyticsToken && <p class="text-xs">No cookies. Visits are counted anonymously with Cloudflare Web Analytics.</p>}
+    </div>
     <nav aria-label="Profiles" class="flex flex-wrap gap-5">
       {links.map((l) => <a href={l.href} class="hover:text-ink" rel="me noopener" target="_blank">{l.label}</a>)}
       <a href={site.resume} class="hover:text-ink" download>Résumé (PDF)</a>

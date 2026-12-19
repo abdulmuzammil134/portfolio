@@ -139,5 +139,13 @@ const person = {
         area.addEventListener('pointerleave', () => (tilt.style.transform = ''));
       }
     </script>
+    {site.analyticsToken && import.meta.env.PROD && (
+      <script
+        is:inline
+        type="module"
+        src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon={JSON.stringify({ token: site.analyticsToken })}
+      ></script>
+    )}
   </body>
 </html>
