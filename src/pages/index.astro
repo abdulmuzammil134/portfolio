@@ -2,6 +2,12 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import ProjectCard from '../components/ProjectCard.astro';
+import Safari from '../components/Safari.astro';
+import Iphone from '../components/Iphone.astro';
+import FlickerGrid from '../components/FlickerGrid.astro';
+import TextReveal from '../components/TextReveal.astro';
+import Marquee from '../components/Marquee.astro';
+import BriefBuilder from '../components/BriefBuilder.astro';
 import { site, bookingHref } from '../data/site';
 import { services, steps, experience, achievements, credentials, stack } from '../data/content';
 
@@ -9,37 +15,78 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
 const openSource = projects.filter((p) => p.data.status === 'Open source').length;
 const totalTests = projects.reduce((n, p) => n + (p.data.tests ?? 0), 0);
 
+const triage = projects.find((p) => p.id === 'ticket-triage')!.data.images[0];
+const clinicPhone = projects.find((p) => p.id === 'clinic-assistant')!.data.images.find((i) => i.device === 'mobile')!;
+
 const profiles = [
   { label: 'GitHub', href: site.links.github },
   { label: 'LinkedIn', href: site.links.linkedin },
   { label: 'Fiverr', href: site.links.fiverr },
   { label: 'Upwork', href: site.links.upwork },
 ].filter((l) => l.href);
+
+const allTools = stack.flatMap((g) => g.items);
+const half = Math.ceil(allTools.length / 2);
+
+// simple line icons, one per service, in the same order as content.ts
+const icons = [
+  'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM8.5 11h.01M12 11h.01M15.5 11h.01',
+  'M13 3 5 13.5h6L10 21l8-10.5h-6L13 3z',
+  'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z',
+  'M4 20V10M10 20V4M16 20v-7M21 20H3',
+  'M3 12h4l2-5 4 10 2-5h6',
+];
 ---
 
 <Base>
   <!-- Hero -->
   <section class="relative overflow-hidden">
-    <div class="grid-bg pointer-events-none absolute inset-0 opacity-70" aria-hidden="true"></div>
-    <div class="container-page relative pt-20 pb-20 sm:pt-28 sm:pb-24">
+    <FlickerGrid class="absolute inset-0" />
+    <div class="container-page relative pt-16 sm:pt-24">
       <p class="eyebrow rise flex items-center gap-2">
-        <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-accent"></span></span>
+        <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60 motion-reduce:hidden"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-accent"></span></span>
         Taking on new projects · {site.location}
       </p>
-      <h1 class="display mt-6 max-w-4xl text-[2.9rem] sm:text-7xl lg:text-[5.4rem] rise" style="--delay:80ms">
-        I build the systems that stop your team doing work <em class="text-accent">by hand.</em>
-      </h1>
-      <p class="mt-7 max-w-2xl text-lg leading-relaxed text-muted rise" style="--delay:160ms">
+      <TextReveal
+        as="h1"
+        mode="load"
+        delay={120}
+        text="I build the systems that stop your team doing work *by hand.*"
+        class="display mt-6 max-w-4xl text-[2.9rem] sm:text-7xl lg:text-[5.4rem]"
+      />
+      <p class="mt-7 max-w-2xl text-lg leading-relaxed text-muted rise" style="--delay:500ms">
         AI assistants, workflow automations and internal tools for small businesses and SaaS teams.
         I spent five years in B2B customer success first, so I start from how your team actually
         works, not from the technology.
       </p>
-      <div class="mt-9 flex flex-wrap gap-3 rise" style="--delay:240ms">
+      <div class="mt-9 flex flex-wrap gap-3 rise" style="--delay:600ms">
         <a href={bookingHref} class="btn-primary">Book a 20-minute call <span aria-hidden="true">→</span></a>
         <a href="#work" class="btn-ghost">See the work</a>
       </div>
 
-      <dl class="mt-16 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4 rise" style="--delay:320ms">
+      <!-- product shot: real screenshots of two of the open-source projects -->
+      <div class="relative mx-auto mt-16 max-w-5xl pb-10 sm:mt-20 rise" style="--delay:700ms">
+        <div data-tilt class="relative transition-transform duration-300 ease-out will-change-transform">
+          <div class="relative rounded-[14px] bg-surface shadow-[0_40px_80px_-40px_rgba(0,0,0,0.45)]" style="--beam-radius: 14px; --beam-size: 180px">
+            <Safari src={triage.src} alt="Ticket Triage dashboard: sample support tickets tagged by urgency and effort, with five flagged for Slack" url={triage.url} loading="eager" fetchpriority="high" />
+            <span class="beam" aria-hidden="true"></span>
+          </div>
+          <div class="absolute -bottom-4 right-2 w-[24%] max-w-[13rem] sm:-bottom-10 sm:-right-6">
+            <Iphone src={clinicPhone.src} alt="Clinic Assistant on a phone, answering a patient's questions" loading="eager" class="drop-shadow-[0_30px_40px_rgba(0,0,0,0.3)]" />
+          </div>
+          <p class="absolute -left-3 top-[38%] hidden items-center gap-2 rounded-full border border-line bg-surface/95 px-3 py-1.5 text-xs shadow-sm backdrop-blur sm:flex lg:-left-10">
+            <span class="h-2 w-2 rounded-full bg-[#e5484d]"></span> Cancellation risk sent to Slack
+          </p>
+          <p class="absolute bottom-[22%] right-[23%] hidden items-center gap-2 rounded-full border border-line bg-surface/95 px-3 py-1.5 text-xs shadow-sm backdrop-blur md:flex">
+            <span class="h-2 w-2 rounded-full bg-accent"></span> Callback request saved
+          </p>
+        </div>
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-paper to-transparent" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <div class="container-page relative pb-20">
+      <dl class="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4" data-reveal>
         <div class="bg-paper p-5"><dt class="text-xs text-muted">Background</dt><dd class="mt-1 font-medium">5 years in B2B SaaS</dd></div>
         <div class="bg-paper p-5"><dt class="text-xs text-muted">Open-source projects</dt><dd class="mt-1 font-medium">{openSource} with live code</dd></div>
         <div class="bg-paper p-5"><dt class="text-xs text-muted">Automated tests</dt><dd class="mt-1 font-medium">{totalTests} and counting</dd></div>
@@ -50,12 +97,12 @@ const profiles = [
 
   <!-- Work -->
   <section id="work" class="container-page scroll-mt-20 py-20">
-    <div class="flex flex-wrap items-end justify-between gap-4" data-reveal>
+    <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p class="eyebrow">Selected work</p>
-        <h2 class="display mt-3 text-4xl sm:text-5xl">Things I’ve built</h2>
+        <p class="eyebrow" data-reveal>Selected work</p>
+        <TextReveal text="Things I’ve built" class="display mt-3 text-4xl sm:text-5xl" />
       </div>
-      <p class="max-w-md text-muted">
+      <p class="max-w-md text-muted" data-reveal>
         Open-source projects you can run yourself, the tools I use to run my own practice, and a
         prototype. Each is labelled for what it is.
       </p>
@@ -68,46 +115,55 @@ const profiles = [
   <!-- Services -->
   <section id="services" class="scroll-mt-20 border-y border-line bg-surface">
     <div class="container-page py-20">
-      <div class="max-w-2xl" data-reveal>
-        <p class="eyebrow">Services</p>
-        <h2 class="display mt-3 text-4xl sm:text-5xl">Where I can help</h2>
-        <p class="mt-4 text-muted">Most projects start small: one workflow, one tool, a fixed price. If it works, we do the next one.</p>
+      <div class="max-w-2xl">
+        <p class="eyebrow" data-reveal>Services</p>
+        <TextReveal text="Where I can help" class="display mt-3 text-4xl sm:text-5xl" />
+        <p class="mt-4 text-muted" data-reveal>Most projects start small: one workflow, one tool, a fixed price. If it works, we do the next one.</p>
       </div>
-      <div class="mt-12 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+      <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {services.map((s, i) => (
-          <article class="flex flex-col bg-surface p-7" data-reveal style={`--delay:${i * 60}ms`}>
-            <span class="font-serif text-2xl text-accent">0{i + 1}</span>
-            <h3 class="mt-4 text-lg font-semibold">{s.title}</h3>
+          <article class="spot group card flex flex-col bg-paper p-7 transition duration-300 hover:-translate-y-0.5" data-reveal style={`--delay:${i * 60}ms`}>
+            <div class="flex items-center justify-between">
+              <span class="grid h-11 w-11 place-items-center rounded-xl border border-line bg-surface text-accent transition duration-300 group-hover:-rotate-6 group-hover:border-accent">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icons[i]} /></svg>
+              </span>
+              <span class="font-serif text-xl text-muted">0{i + 1}</span>
+            </div>
+            <h3 class="mt-6 text-lg font-semibold">{s.title}</h3>
             <p class="mt-2 leading-relaxed text-muted">{s.body}</p>
-            <p class="mt-5 text-sm"><span class="text-muted">Typical first project:</span> {s.first}</p>
-            {s.proof && <a href={`/work/${s.proof}/`} class="mt-4 text-sm font-medium text-accent hover:underline">See an example →</a>}
+            <div class="mt-auto pt-6">
+              <p class="border-t border-line pt-4 text-sm"><span class="text-muted">Typical first project:</span> {s.first}</p>
+              {s.proof && <a href={`/work/${s.proof}/`} class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">See an example <span aria-hidden="true">→</span></a>}
+            </div>
           </article>
         ))}
-        <article class="flex flex-col justify-between bg-ink p-7 text-paper" data-reveal style="--delay:300ms">
+        <article class="relative flex flex-col justify-between overflow-hidden rounded-2xl bg-ink p-7 text-paper" data-reveal style="--delay:300ms">
           <p class="display text-3xl">Not sure which of these you need?</p>
-          <a href={bookingHref} class="mt-6 inline-flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline">Tell me what takes the most time →</a>
+          <p class="mt-3 text-sm text-paper/70">Describe the task in a sentence and I’ll suggest where to start.</p>
+          <a href="#contact" class="mt-6 inline-flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline">Write a short brief <span aria-hidden="true">→</span></a>
         </article>
       </div>
 
-      <div class="mt-16 grid gap-8 md:grid-cols-4" data-reveal>
+      <ol class="relative mt-16 grid gap-8 md:grid-cols-4" data-reveal>
+        <span class="absolute left-0 right-0 top-[1.05rem] hidden h-px bg-line md:block" aria-hidden="true"></span>
         {steps.map((s, i) => (
-          <div>
-            <p class="text-sm text-muted">Step {i + 1}</p>
-            <h3 class="mt-1 font-semibold">{s.title}</h3>
+          <li class="relative">
+            <span class="relative grid h-9 w-9 place-items-center rounded-full border border-line bg-surface font-serif text-lg">{i + 1}</span>
+            <h3 class="mt-4 font-semibold">{s.title}</h3>
             <p class="mt-2 text-sm leading-relaxed text-muted">{s.body}</p>
-          </div>
+          </li>
         ))}
-      </div>
+      </ol>
     </div>
   </section>
 
   <!-- About -->
   <section id="about" class="container-page scroll-mt-20 py-20">
     <div class="grid gap-14 lg:grid-cols-[1fr_1.15fr]">
-      <div data-reveal>
-        <p class="eyebrow">About</p>
-        <h2 class="display mt-3 text-4xl sm:text-5xl">From customer success to building the tools</h2>
-        <div class="mt-6 space-y-4 leading-relaxed text-muted">
+      <div>
+        <p class="eyebrow" data-reveal>About</p>
+        <TextReveal text="From customer success to building the tools" class="display mt-3 text-4xl sm:text-5xl" />
+        <div class="mt-6 space-y-4 leading-relaxed text-muted" data-reveal>
           <p>
             For five years I worked on the customer side of SaaS: onboarding, adoption, renewals and
             escalations, from a high-volume support floor to an enterprise portfolio across three
@@ -121,17 +177,19 @@ const profiles = [
             everything myself before it reaches you.
           </p>
         </div>
-        <div class="mt-8 flex flex-wrap gap-2">
+        <div class="mt-8 flex flex-wrap gap-2" data-reveal>
           {credentials.map((c) => <span class="chip">{c}</span>)}
         </div>
-        <a href={site.resume} class="btn-ghost mt-8" download>Download résumé (PDF)</a>
+        <a href={site.resume} class="btn-ghost mt-8" download data-reveal>Download résumé (PDF)</a>
       </div>
 
-      <div data-reveal style="--delay:100ms">
-        <ol class="relative border-l border-line">
-          {experience.map((e) => (
-            <li class="ml-6 pb-9 last:pb-0">
-              <span class="absolute -left-[5px] mt-2 h-2.5 w-2.5 rounded-full border-2 border-paper bg-accent"></span>
+      <div class="relative">
+        <span class="absolute bottom-2 left-[4px] top-2 w-px bg-line" aria-hidden="true"></span>
+        <span class="tl-fill absolute bottom-2 left-[4px] top-2 w-px bg-accent" aria-hidden="true"></span>
+        <ol class="relative">
+          {experience.map((e, i) => (
+            <li class="relative pb-10 pl-9 last:pb-0" data-reveal style={`--delay:${i * 60}ms`}>
+              <span class="tl-dot absolute left-0 top-1.5 h-[9px] w-[9px] rounded-full bg-accent" aria-hidden="true"></span>
               <p class="text-xs text-muted">{e.period}</p>
               <h3 class="mt-1 font-semibold">{e.role}</h3>
               <p class="text-sm text-muted">{e.org}</p>
@@ -145,53 +203,72 @@ const profiles = [
     <div class="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {achievements.map((a, i) => (
         <div class="card p-6" data-reveal style={`--delay:${i * 60}ms`}>
-          <p class="display text-5xl">{a.figure}</p>
+          <p class="display text-5xl tabular-nums" data-count={a.figure}>{a.figure}</p>
           <p class="mt-3 text-sm leading-relaxed text-muted">{a.label}</p>
         </div>
       ))}
     </div>
   </section>
 
-  <!-- Stack -->
-  <section class="border-t border-line">
-    <div class="container-page py-20">
-      <div class="grid gap-10 lg:grid-cols-[1fr_2fr]">
-        <div data-reveal>
-          <p class="eyebrow">Toolkit</p>
-          <h2 class="display mt-3 text-4xl sm:text-5xl">What I work with</h2>
-          <p class="mt-4 text-muted">Boring, well-supported tools, chosen so someone else can maintain the result.</p>
+  <!-- Toolkit -->
+  <section class="overflow-hidden border-t border-line py-20">
+    <div class="container-page">
+      <div class="grid gap-6 lg:grid-cols-[1fr_2fr] lg:items-end">
+        <div>
+          <p class="eyebrow" data-reveal>Toolkit</p>
+          <TextReveal text="What I work with" class="display mt-3 text-4xl sm:text-5xl" />
         </div>
-        <div class="grid gap-8 sm:grid-cols-2" data-reveal style="--delay:100ms">
-          {stack.map((g) => (
-            <div>
-              <h3 class="text-sm font-semibold">{g.group}</h3>
-              <ul class="mt-3 flex flex-wrap gap-2">
-                {g.items.map((item) => <li class="chip">{item}</li>)}
-              </ul>
-            </div>
-          ))}
-        </div>
+        <p class="text-muted lg:justify-self-end lg:text-right" data-reveal>Boring, well-supported tools, chosen so someone else can maintain the result.</p>
       </div>
+    </div>
+    <div class="mt-12 space-y-3" data-reveal>
+      <Marquee items={allTools.slice(0, half)} duration={45} />
+      <Marquee items={allTools.slice(half)} duration={50} reverse />
+    </div>
+    <div class="container-page mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-4" data-reveal>
+      {stack.map((g) => (
+        <div>
+          <h3 class="text-sm font-semibold">{g.group}</h3>
+          <ul class="mt-3 space-y-1.5 text-sm text-muted">
+            {g.items.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+      ))}
     </div>
   </section>
 
   <!-- Contact -->
   <section id="contact" class="scroll-mt-20 px-3 pb-3 sm:px-5 sm:pb-5">
     <div class="relative overflow-hidden rounded-3xl bg-ink text-paper">
-      <div class="container-page py-20 sm:py-28" data-reveal>
-        <p class="eyebrow !text-paper/60">Contact</p>
-        <h2 class="display mt-4 max-w-3xl text-5xl sm:text-7xl">What does your team still do by hand?</h2>
-        <p class="mt-6 max-w-xl text-paper/70 leading-relaxed">
-          Tell me about the task. I’ll tell you honestly whether it’s worth automating, roughly what
-          it would take, and what I’d build first.
-        </p>
-        <div class="mt-10 flex flex-wrap gap-3">
-          <a href={bookingHref} class="btn bg-paper text-ink hover:opacity-90">Book a 20-minute call <span aria-hidden="true">→</span></a>
-          <a href={`mailto:${site.email}`} class="btn border border-paper/25 hover:border-paper">{site.email}</a>
+      <div class="container-page grid gap-14 py-20 sm:py-24 lg:grid-cols-[1fr_1.1fr]">
+        <div>
+          <p class="eyebrow !text-paper/60" data-reveal>Contact</p>
+          <TextReveal text="What does your team still do by hand?" class="display mt-4 text-5xl sm:text-6xl" />
+          <p class="mt-6 max-w-md leading-relaxed text-paper/70" data-reveal>
+            Tell me about the task. I’ll tell you honestly whether it’s worth automating, roughly what
+            it would take, and what I’d build first.
+          </p>
+          <div class="mt-10 space-y-3 text-sm" data-reveal>
+            <a href={bookingHref} class="flex items-center justify-between gap-4 rounded-2xl border border-paper/15 p-4 transition hover:border-paper/50">
+              <span><span class="block font-medium">{site.booking ? 'Book a 20-minute call' : 'Ask for a 20-minute call'}</span><span class="text-paper/60">Video call, no preparation needed</span></span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <a href={`mailto:${site.email}`} class="flex items-center justify-between gap-4 rounded-2xl border border-paper/15 p-4 transition hover:border-paper/50">
+              <span><span class="block font-medium">Email me directly</span><span class="text-paper/60">{site.email}</span></span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <div class="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-paper/60" data-reveal>
+            {profiles.map((p) => <a href={p.href} rel="me noopener" target="_blank" class="hover:text-paper">{p.label} ↗</a>)}
+            <a href={site.resume} download class="hover:text-paper">Résumé (PDF) ↓</a>
+          </div>
         </div>
-        <div class="mt-12 flex flex-wrap gap-x-6 gap-y-2 text-sm text-paper/60">
-          {profiles.map((p) => <a href={p.href} rel="me noopener" target="_blank" class="hover:text-paper">{p.label} ↗</a>)}
-          <a href={site.resume} download class="hover:text-paper">Résumé (PDF) ↓</a>
+
+        <div class="relative rounded-3xl border border-paper/10 bg-paper/[0.03] p-6 sm:p-8" data-reveal style="--beam-radius: 24px; --beam-duration: 12s">
+          <span class="beam" aria-hidden="true"></span>
+          <h3 class="display text-3xl">Start with a short brief</h3>
+          <p class="mt-2 mb-7 text-sm text-paper/60">Pick what fits, add a line about the task, and it becomes an email you can send.</p>
+          <BriefBuilder />
         </div>
       </div>
     </div>

@@ -27,8 +27,9 @@ value: >-
   rules are a few lines a support lead can change.
 image: /images/projects/ticket-triage.jpg
 images:
-  - src: /images/projects/ticket-triage.jpg
-    alt: Dashboard listing eight sample tickets with category, urgency, effort score and Slack status
+  - src: /images/shots/triage-desktop.webp
+    alt: Triage dashboard with eight sample tickets tagged by category, urgency and effort, five of them flagged for Slack
+    url: localhost:5001
 repo: https://github.com/abdulmuzammil134/ticket-triage
 tryIt: triage
 tests: 14

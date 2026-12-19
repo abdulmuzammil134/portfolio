@@ -22,9 +22,11 @@ value: >-
   database.
 image: /images/projects/fieldwork-learner.png
 images:
-  - src: /images/projects/fieldwork-learner.png
+  - src: /images/shots/fieldwork-learner.webp
     alt: Learner view of a demo course with lessons and progress
-  - src: /images/projects/fieldwork-admin.png
+    url: abdulmuzammil.pages.dev/demos/fieldwork-academy
+  - src: /images/shots/fieldwork-admin.webp
     alt: Admin view listing learners and their progress
+    url: abdulmuzammil.pages.dev/demos/fieldwork-academy
 demo: /demos/fieldwork-academy/
 ---

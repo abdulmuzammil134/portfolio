@@ -1,0 +1,34 @@
+---
+// Splits a heading into words that fade up out of a blur, one after another.
+// Wrap words in *asterisks* to set them in the accent italic.
+// mode="load" plays on page load (above the fold); mode="view" waits until the
+// heading scrolls into view (it uses the same observer as [data-reveal]).
+interface Props {
+  text: string;
+  as?: 'h1' | 'h2' | 'h3' | 'p';
+  class?: string;
+  mode?: 'load' | 'view';
+  delay?: number;
+  step?: number;
+}
+
+const { text, as: Tag = 'h2', class: className, mode = 'view', delay = 0, step = 55 } = Astro.props;
+
+const words: { word: string; accent: boolean }[] = [];
+text.split(/(\*[^*]+\*)/).forEach((part) => {
+  const accent = part.startsWith('*') && part.endsWith('*');
+  part
+    .replace(/^\*|\*$/g, '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .forEach((word) => words.push({ word, accent }));
+});
+---
+
+<Tag class:list={['words', className]} data-reveal={mode === 'view' ? '' : undefined} data-words={mode}>
+  {words.map(({ word, accent }, i) => (
+    <>
+      <span class:list={['word', accent && 'italic text-accent']} style={`--d:${delay + i * step}ms`}>{word}</span>{' '}
+    </>
+  ))}
+</Tag>

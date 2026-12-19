@@ -1,0 +1,24 @@
+---
+// Endless horizontal scroller. Pattern from Magic UI's Marquee (MIT, see
+// THIRD_PARTY_NOTICES.md), written as plain CSS. Decorative only: the same items are
+// listed properly elsewhere on the page, so the whole strip is hidden from screen
+// readers. It stops for reduced motion and pauses on hover.
+interface Props {
+  items: string[];
+  reverse?: boolean;
+  duration?: number;
+}
+const { items, reverse = false, duration = 40 } = Astro.props;
+---
+
+<div class="marquee group" aria-hidden="true" style={`--duration:${duration}s`}>
+  {[0, 1].map(() => (
+    <ul class:list={['marquee-track', reverse && 'marquee-reverse']}>
+      {items.map((item) => (
+        <li class="flex items-center gap-3 whitespace-nowrap rounded-full border border-line bg-surface px-4 py-2 text-sm">
+          <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>{item}
+        </li>
+      ))}
+    </ul>
+  ))}
+</div>

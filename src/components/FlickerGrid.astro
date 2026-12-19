@@ -1,0 +1,136 @@
+---
+// Canvas background of small squares that flicker slowly and brighten around the
+// pointer. The flicker idea and canvas sizing follow Magic UI's FlickeringGrid (MIT,
+// see THIRD_PARTY_NOTICES.md); the pointer glow and theme handling are new.
+// It pauses off screen and in background tabs, and draws one still frame for people
+// who prefer reduced motion.
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<div class:list={['flicker pointer-events-none', className]} aria-hidden="true">
+  <canvas></canvas>
+</div>
+
+<script>
+  const SIZE = 3;
+  const GAP = 7;
+  const STEP = SIZE + GAP;
+  const MAX = 0.15;
+  const CHANCE = 0.25; // share of squares that change per second
+  const RADIUS = 160;
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  for (const wrap of document.querySelectorAll<HTMLElement>('.flicker')) {
+    const canvas = wrap.querySelector('canvas')!;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) continue;
+
+    let cols = 0;
+    let rows = 0;
+    let dpr = 1;
+    let cells = new Float32Array(0);
+    let ink = '16,19,24';
+    let accent = '13,122,99';
+    let visible = false;
+    let frame = 0;
+    let last = 0;
+    const pointer = { x: -9999, y: -9999 };
+
+    const rgb = (name: string) => {
+      const probe = document.createElement('span');
+      probe.style.color = `var(${name})`;
+      document.body.appendChild(probe);
+      const m = getComputedStyle(probe).color.match(/\d+(\.\d+)?/g);
+      probe.remove();
+      return m ? m.slice(0, 3).join(',') : '0,0,0';
+    };
+    const readColours = () => {
+      ink = rgb('--color-ink');
+      accent = rgb('--color-accent');
+    };
+
+    const resize = () => {
+      const { width, height } = wrap.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      cols = Math.ceil(width / STEP);
+      rows = Math.ceil(height / STEP);
+      cells = new Float32Array(cols * rows).map(() => Math.random() * MAX);
+      draw();
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const s = SIZE * dpr;
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < rows; r++) {
+          const x = c * STEP;
+          const y = r * STEP;
+          const d = Math.hypot(x - pointer.x, y - pointer.y);
+          const near = d < RADIUS ? 1 - d / RADIUS : 0;
+          const base = cells[c * rows + r];
+          if (near > 0) {
+            ctx.fillStyle = `rgba(${accent},${Math.min(0.85, base + near * 0.7)})`;
+          } else {
+            ctx.fillStyle = `rgba(${ink},${base})`;
+          }
+          ctx.fillRect(x * dpr, y * dpr, s, s);
+        }
+      }
+    };
+
+    const tick = (t: number) => {
+      if (!visible || document.hidden) {
+        frame = 0;
+        return;
+      }
+      const dt = Math.min((t - last) / 1000, 0.1);
+      last = t;
+      const p = CHANCE * dt;
+      for (let i = 0; i < cells.length; i++) {
+        if (Math.random() < p) cells[i] = Math.random() * MAX;
+      }
+      draw();
+      frame = requestAnimationFrame(tick);
+    };
+    const start = () => {
+      if (still || frame) return;
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    };
+
+    readColours();
+    resize();
+    new ResizeObserver(resize).observe(wrap);
+    new MutationObserver(() => {
+      readColours();
+      draw();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) start();
+    }).observe(wrap);
+    document.addEventListener('visibilitychange', () => !document.hidden && visible && start());
+
+    // the canvas ignores pointer events, so listen on the section it sits in
+    const host = wrap.parentElement!;
+    if (!still && matchMedia('(pointer: fine)').matches) {
+      host.addEventListener('pointermove', (e) => {
+        const box = wrap.getBoundingClientRect();
+        pointer.x = e.clientX - box.left;
+        pointer.y = e.clientY - box.top;
+      });
+      host.addEventListener('pointerleave', () => {
+        pointer.x = pointer.y = -9999;
+      });
+    }
+  }
+</script>

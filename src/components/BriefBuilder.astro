@@ -1,0 +1,115 @@
+---
+// A short project brief that turns into a ready-to-send email. Nothing is sent or
+// stored by this page: it only opens the visitor's own email app (or copies the text).
+import { site } from '../data/site';
+
+const groups = [
+  { name: 'need', label: 'What do you need?', options: ['AI assistant', 'Workflow automation', 'Internal tool', 'Reporting', 'Not sure yet'] },
+  { name: 'when', label: 'When would you like to start?', options: ['As soon as possible', 'This month', 'Just exploring'] },
+  { name: 'budget', label: 'Rough budget', options: ['Under $500', '$500 – $1,500', '$1,500 – $5,000', 'Not sure'] },
+];
+---
+
+<form id="brief" class="grid gap-7" data-email={site.email} novalidate>
+  {groups.map((g) => (
+    <fieldset>
+      <legend class="text-sm font-medium text-paper/80">{g.label}</legend>
+      <div class="mt-3 flex flex-wrap gap-2">
+        {g.options.map((o) => (
+          <label class="opt relative">
+            <input type="radio" name={g.name} value={o} />
+            <span>{o}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  ))}
+
+  <div>
+    <label for="brief-task" class="text-sm font-medium text-paper/80">What does your team do by hand today?</label>
+    <textarea
+      id="brief-task"
+      name="task"
+      rows="4"
+      required
+      aria-describedby="brief-hint"
+      placeholder="e.g. We copy new enquiries from our website form into a spreadsheet and then WhatsApp the right person."
+      class="mt-3 w-full resize-y rounded-2xl border border-paper/20 bg-paper/5 p-4 text-paper placeholder:text-paper/40 focus:border-paper focus:outline-none"
+    ></textarea>
+    <p id="brief-hint" class="mt-2 text-xs text-paper/50">A sentence or two is plenty.</p>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <label for="brief-name" class="text-sm font-medium text-paper/80">Your name</label>
+      <input id="brief-name" name="name" autocomplete="name" class="mt-2 w-full rounded-full border border-paper/20 bg-paper/5 px-4 py-2.5 text-paper focus:border-paper focus:outline-none" />
+    </div>
+    <div>
+      <label for="brief-company" class="text-sm font-medium text-paper/80">Company <span class="text-paper/50">(optional)</span></label>
+      <input id="brief-company" name="company" autocomplete="organization" class="mt-2 w-full rounded-full border border-paper/20 bg-paper/5 px-4 py-2.5 text-paper focus:border-paper focus:outline-none" />
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <button type="submit" class="btn bg-paper text-ink hover:opacity-90">Write the email <span aria-hidden="true">→</span></button>
+    <button type="button" id="brief-copy" class="btn border border-paper/25 hover:border-paper">Copy brief</button>
+    <p id="brief-status" class="text-sm text-paper/70" role="status" aria-live="polite"></p>
+  </div>
+  <p class="text-xs text-paper/50">This opens your own email app with the brief filled in. Nothing is sent or saved by this page.</p>
+</form>
+
+<script>
+  const form = document.getElementById('brief') as HTMLFormElement | null;
+  if (form) {
+    const status = document.getElementById('brief-status')!;
+    const task = form.elements.namedItem('task') as HTMLTextAreaElement;
+
+    const compose = () => {
+      const data = new FormData(form);
+      const get = (k: string) => String(data.get(k) ?? '').trim();
+      const lines = [
+        'Hi Abdul,',
+        '',
+        `What we do by hand today:\n${get('task')}`,
+        '',
+        `Looking for: ${get('need') || 'Not sure yet'}`,
+        `Start: ${get('when') || 'Not sure'}`,
+        `Budget: ${get('budget') || 'Not sure'}`,
+      ];
+      if (get('company')) lines.push(`Company: ${get('company')}`);
+      lines.push('', 'Thanks,', get('name') || '');
+      const subject = `Project enquiry${get('need') ? ` – ${get('need')}` : ''}${get('company') ? ` (${get('company')})` : ''}`;
+      return { subject, body: lines.join('\n') };
+    };
+
+    const valid = () => {
+      if (task.value.trim().length >= 10) {
+        task.removeAttribute('aria-invalid');
+        return true;
+      }
+      task.setAttribute('aria-invalid', 'true');
+      status.textContent = 'Add a sentence about the task first.';
+      task.focus();
+      return false;
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!valid()) return;
+      const { subject, body } = compose();
+      status.textContent = 'Opening your email app…';
+      window.location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    });
+
+    document.getElementById('brief-copy')?.addEventListener('click', async () => {
+      if (!valid()) return;
+      const { subject, body } = compose();
+      try {
+        await navigator.clipboard.writeText(`${subject}\n\n${body}`);
+        status.textContent = `Copied. Paste it into an email to ${form.dataset.email}.`;
+      } catch {
+        status.textContent = `Couldn't copy here. Email ${form.dataset.email} instead.`;
+      }
+    });
+  }
+</script>

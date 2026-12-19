@@ -24,10 +24,12 @@ value: >-
   by dollar value, and the team stops maintaining a side spreadsheet.
 image: /images/projects/renewal-desk.jpg
 images:
-  - src: /images/projects/renewal-desk.jpg
-    alt: Renewals dashboard with ARR by health band and a list of at-risk accounts with reasons
-  - src: /images/projects/renewal-desk-account.jpg
-    alt: Account page showing the reasons behind a low health score and an update form
+  - src: /images/shots/renewal-desktop.webp
+    alt: Renewals dashboard with ARR by health band and the at-risk accounts listed with their reasons
+    url: localhost:5002
+  - src: /images/shots/renewal-account.webp
+    alt: Account page listing the reasons behind a low health score, with notes and an update form
+    url: localhost:5002/accounts
 repo: https://github.com/abdulmuzammil134/renewal-desk
 tests: 17
 ---

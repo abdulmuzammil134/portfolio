@@ -25,8 +25,12 @@ value: >-
   a missed call, and the clinic controls every answer by editing one file.
 image: /images/projects/clinic-assistant.jpg
 images:
-  - src: /images/projects/clinic-assistant.jpg
-    alt: Chat widget open on a demo clinic website, answering a cleaning-price question and showing the callback form
+  - src: /images/shots/clinic-desktop.webp
+    alt: Demo clinic website with the chat open, answering a booking question and showing the callback form
+    url: localhost:5000
+  - src: /images/shots/clinic-mobile.webp
+    alt: The same chat on a phone, answering questions about Sunday hours and teeth whitening
+    device: mobile
 repo: https://github.com/abdulmuzammil134/clinic-assistant
 tryIt: clinic
 tests: 11

@@ -4,6 +4,8 @@ import Base from '../../layouts/Base.astro';
 import Status from '../../components/Status.astro';
 import TryClinic from '../../components/TryClinic.astro';
 import TryTriage from '../../components/TryTriage.astro';
+import Safari from '../../components/Safari.astro';
+import Iphone from '../../components/Iphone.astro';
 import { bookingHref } from '../../data/site';
 
 export async function getStaticPaths() {
@@ -21,6 +23,9 @@ interface Props {
 
 const { project, next } = Astro.props;
 const p = project.data;
+const desktops = p.images.filter((i) => i.device === 'desktop');
+const phone = p.images.find((i) => i.device === 'mobile');
+const [hero, ...moreDesktops] = desktops;
 ---
 
 <Base title={p.title} description={p.tagline} image={p.image}>
@@ -31,7 +36,7 @@ const p = project.data;
         <Status status={p.status} />
         {p.tests && <span class="chip">{p.tests} automated tests</span>}
       </div>
-      <h1 class="display mt-5 text-5xl sm:text-7xl rise" style="--delay:60ms">{p.title}</h1>
+      <h1 class="display mt-5 text-5xl sm:text-7xl rise" style={`--delay:60ms; view-transition-name: title-${project.id}`}>{p.title}</h1>
       <p class="mt-5 max-w-2xl text-xl leading-relaxed text-muted rise" style="--delay:120ms">{p.tagline}</p>
       <div class="mt-8 flex flex-wrap gap-3 rise" style="--delay:180ms">
         {p.tryIt && <a href="#try" class="btn-primary">Try it in your browser</a>}
@@ -41,15 +46,22 @@ const p = project.data;
       </div>
     </header>
 
-    {p.images[0] && (
-      <figure class="container-page" data-reveal>
-        <div class="card overflow-hidden">
-          <img src={p.images[0].src} alt={p.images[0].alt} class="w-full" />
+    {hero && (
+      <figure class="container-page rise" style="--delay:240ms">
+        <div class="relative mx-auto max-w-5xl">
+          <div class="rounded-[14px] bg-surface shadow-[0_40px_80px_-40px_rgba(0,0,0,0.45)]">
+            <Safari src={hero.src} alt={hero.alt} url={hero.url} loading="eager" fetchpriority="high" />
+          </div>
+          {phone && (
+            <div class="absolute -bottom-6 -right-2 w-[22%] max-w-[12rem] sm:-right-8">
+              <Iphone src={phone.src} alt={phone.alt} loading="eager" class="drop-shadow-[0_30px_40px_rgba(0,0,0,0.3)]" />
+            </div>
+          )}
         </div>
       </figure>
     )}
 
-    <div class="container-page grid gap-12 py-16 lg:grid-cols-[1fr_2fr]">
+    <div class="container-page grid gap-12 py-20 lg:grid-cols-[1fr_2fr]">
       <aside class="space-y-8 lg:sticky lg:top-24 lg:self-start" data-reveal>
         <div>
           <h2 class="eyebrow">Stack</h2>
@@ -76,7 +88,7 @@ const p = project.data;
           <p class="mt-4 text-lg leading-relaxed text-muted">{p.solution}</p>
           <ul class="mt-6 grid gap-3 sm:grid-cols-2">
             {p.features.map((f) => (
-              <li class="card flex gap-3 p-4 text-sm leading-relaxed">
+              <li class="spot card flex gap-3 p-4 text-sm leading-relaxed">
                 <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"></span>{f}
               </li>
             ))}
@@ -98,12 +110,14 @@ const p = project.data;
       </section>
     )}
 
-    {p.images.length > 1 && (
-      <section class="container-page grid gap-4 py-16 md:grid-cols-2">
-        {p.images.slice(1).map((img) => (
-          <figure class="card overflow-hidden" data-reveal>
-            <img src={img.src} alt={img.alt} loading="lazy" class="w-full" />
-            <figcaption class="border-t border-line p-4 text-sm text-muted">{img.alt}</figcaption>
+    {moreDesktops.length > 0 && (
+      <section class="container-page py-16" aria-label="More screens">
+        {moreDesktops.map((img) => (
+          <figure class="mx-auto max-w-4xl" data-reveal>
+            <div class="rounded-[14px] bg-surface shadow-[0_30px_60px_-40px_rgba(0,0,0,0.4)]">
+              <Safari src={img.src} alt={img.alt} url={img.url} />
+            </div>
+            <figcaption class="mt-4 text-center text-sm text-muted">{img.alt}</figcaption>
           </figure>
         ))}
       </section>

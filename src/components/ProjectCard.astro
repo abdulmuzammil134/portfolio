@@ -1,6 +1,8 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import Status from './Status.astro';
+import Safari from './Safari.astro';
+import Iphone from './Iphone.astro';
 
 interface Props {
   project: CollectionEntry<'projects'>;
@@ -14,36 +16,63 @@ const span = {
   wide: 'md:col-span-4',
   small: 'md:col-span-2',
 }[p.size];
+const desktop = p.images.find((i) => i.device === 'desktop');
+const mobile = p.images.find((i) => i.device === 'mobile');
+// small cards with a phone screen show the phone; everything else shows the browser
+const showPhone = p.size === 'small' && mobile;
+const sources = ['Freelancer.com', 'Hacker News', 'n8n forum', 'Remote OK', 'We Work Remotely'];
 ---
 
 <a
   href={`/work/${project.id}/`}
-  class:list={['group card relative flex flex-col overflow-hidden p-6 transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-24px_rgba(0,0,0,0.35)]', span]}
+  class:list={['spot group card flex flex-col overflow-hidden p-6 transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_50px_-30px_rgba(0,0,0,0.45)]', span]}
   data-reveal
   style={`--delay:${index * 70}ms`}
 >
   <div class="flex items-center justify-between gap-3">
     <Status status={p.status} />
-    <span class="text-muted transition group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden="true">→</span>
+    <span class="grid h-8 w-8 place-items-center rounded-full border border-line text-muted transition group-hover:border-ink group-hover:text-ink" aria-hidden="true">
+      <svg class="h-3.5 w-3.5 transition group-hover:-rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+    </span>
   </div>
 
-  <h3 class:list={['display mt-5', p.size === 'large' ? 'text-4xl sm:text-5xl' : 'text-3xl']}>{p.title}</h3>
-  <p class="mt-3 text-muted leading-relaxed">{p.tagline}</p>
+  <h3 class:list={['display mt-5', p.size === 'large' ? 'text-4xl sm:text-5xl' : 'text-3xl']} style={`view-transition-name: title-${project.id}`}>{p.title}</h3>
+  <p class="mt-3 leading-relaxed text-muted">{p.tagline}</p>
 
-  {p.image && p.size !== 'small' && (
-    <div class="mt-6 -mb-6 -mx-6 flex-1 overflow-hidden border-t border-line bg-paper">
-      <img
-        src={p.image}
-        alt=""
-        loading={index === 0 ? 'eager' : 'lazy'}
-        class="h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.015]"
-      />
+  {p.size === 'large' && (
+    <div class="mt-5 flex flex-wrap gap-1.5">
+      {p.stack.map((s) => <span class="chip">{s}</span>)}
+      {p.tests && <span class="chip">{p.tests} tests</span>}
     </div>
   )}
 
-  {(!p.image || p.size === 'small') && (
-    <div class="mt-auto flex flex-wrap gap-1.5 pt-6">
-      {p.stack.slice(0, 4).map((s) => <span class="chip">{s}</span>)}
+  {desktop && !showPhone && (
+    <div class:list={['relative -mx-6 -mb-6 mt-7 overflow-hidden', p.size === 'large' ? 'h-64 sm:h-96 md:h-auto md:min-h-[18rem] md:flex-1' : 'h-44']}>
+      <div class:list={['absolute left-6 top-0 transition duration-500 ease-out group-hover:-translate-y-1.5', p.size === 'large' ? 'w-[125%] sm:left-10 md:w-[150%]' : 'w-[150%]']}>
+        <Safari src={desktop.src} alt="" url={desktop.url} loading={index === 0 ? 'eager' : 'lazy'} fetchpriority={index === 0 ? 'high' : 'auto'} class="drop-shadow-[0_10px_30px_rgba(0,0,0,0.12)]" />
+      </div>
+    </div>
+  )}
+
+  {showPhone && (
+    <div class="relative -mb-6 mt-7 flex h-52 items-start justify-center overflow-hidden">
+      <div class="w-44 translate-y-2 transition duration-500 ease-out group-hover:-translate-y-0.5">
+        <Iphone src={mobile.src} alt="" class="drop-shadow-[0_10px_30px_rgba(0,0,0,0.15)]" />
+      </div>
+    </div>
+  )}
+
+  {!desktop && !showPhone && (
+    <div class="mt-auto grid gap-5 pt-7 sm:grid-cols-[1fr_auto_1fr] sm:items-center" aria-hidden="true">
+      <ul class="flex flex-wrap gap-1.5 sm:flex-col sm:items-start">
+        {sources.map((s) => <li class="chip bg-paper">{s}</li>)}
+      </ul>
+      <svg class="hidden h-6 w-10 text-muted sm:block" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12h34M30 6l6 6-6 6" /></svg>
+      <div class="space-y-2">
+        <div class="rounded-xl border border-line bg-paper p-3 text-sm"><span class="text-muted">1.</span> Score for fit, drop duplicates</div>
+        <div class="rounded-xl border border-line bg-paper p-3 text-sm"><span class="text-muted">2.</span> Add to the CRM with a follow-up date</div>
+        <div class="rounded-xl border border-line bg-paper p-3 text-sm"><span class="text-muted">3.</span> Quote, project checklist, backups</div>
+      </div>
     </div>
   )}
 </a>

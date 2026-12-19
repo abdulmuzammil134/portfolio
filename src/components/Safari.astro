@@ -1,0 +1,48 @@
+---
+// Browser-window frame. Geometry and toolbar paths adapted from Magic UI's Safari
+// component (MIT, see THIRD_PARTY_NOTICES.md). Rewritten for Astro: no mask, the
+// screenshot is a real <img> with alt text, and colours follow the site theme.
+interface Props {
+  src: string;
+  alt: string;
+  url?: string;
+  class?: string;
+  loading?: 'eager' | 'lazy';
+  fetchpriority?: 'high' | 'low' | 'auto';
+}
+
+const { src, alt, url = '', class: className, loading = 'lazy', fetchpriority = 'auto' } = Astro.props;
+---
+
+<div class:list={['relative w-full leading-none', className]} style="aspect-ratio: 1203 / 753">
+  <img
+    src={src}
+    alt={alt}
+    width="1200"
+    height="700"
+    loading={loading}
+    fetchpriority={fetchpriority}
+    decoding="async"
+    class="absolute object-cover object-top"
+    style="left: 0.0831%; top: 6.906%; width: 99.75%; height: 92.96%; border-radius: 0 0 0.9% 0.9% / 0 0 1.6% 1.6%"
+  />
+  <svg viewBox="0 0 1203 753" fill="none" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full">
+    <!-- window outline -->
+    <path d="M0.5 52.5H1201.5V741C1201.5 747.351 1196.35 752.5 1190 752.5H12C5.649 752.5 0.5 747.351 0.5 741V52.5Z" class="stroke-line" />
+    <!-- toolbar -->
+    <path d="M0 12C0 5.373 5.373 0 12 0H1190C1196.63 0 1202 5.373 1202 12V52H0V12Z" class="fill-line" />
+    <path d="M1.067 12C1.067 5.925 5.992 1 12.067 1H1189.93C1196.01 1 1200.93 5.925 1200.93 12V51H1.067V12Z" class="fill-surface" />
+    <circle cx="27" cy="25" r="6" fill="#ff5f57" opacity="0.9" />
+    <circle cx="47" cy="25" r="6" fill="#febc2e" opacity="0.9" />
+    <circle cx="67" cy="25" r="6" fill="#28c840" opacity="0.9" />
+    <path d="M286 17C286 13.686 288.686 11 292 11H946C949.314 11 952 13.686 952 17V35C952 38.314 949.314 41 946 41H292C288.686 41 286 38.314 286 35V17Z" class="fill-paper" />
+    <path
+      d="M566.269 32.085H572.426C573.277 32.085 573.696 31.666 573.696 30.74V25.985C573.696 25.147 573.353 24.722 572.642 24.652V23.084C572.642 20.672 571.036 19.511 569.348 19.511C567.659 19.511 566.053 20.672 566.053 23.084V24.671C565.393 24.773 565 25.192 565 25.985V30.74C565 31.666 565.418 32.085 566.269 32.085ZM567.272 22.97C567.272 21.491 568.211 20.679 569.348 20.679C570.478 20.679 571.423 21.491 571.423 22.97V24.639L567.272 24.646V22.97Z"
+      class="fill-muted"
+    />
+    <text x="580" y="30" font-size="12" font-family="Inter Variable, Arial, sans-serif" class="fill-muted">{url}</text>
+    <path d="M143.914 32.594C144.094 32.766 144.312 32.859 144.562 32.859C145.086 32.859 145.492 32.453 145.492 31.938C145.492 31.68 145.391 31.445 145.211 31.266L139.742 25.922L145.211 20.594C145.391 20.414 145.492 20.172 145.492 19.922C145.492 19.406 145.086 19 144.562 19C144.312 19 144.094 19.094 143.922 19.266L137.844 25.203C137.625 25.406 137.516 25.656 137.516 25.93C137.516 26.203 137.625 26.438 137.836 26.648L143.914 32.594Z" class="fill-muted" />
+    <path d="M168.422 32.859C168.68 32.859 168.891 32.766 169.07 32.594L175.148 26.656C175.359 26.438 175.469 26.211 175.469 25.93C175.469 25.656 175.367 25.414 175.148 25.211L169.07 19.266C168.891 19.094 168.68 19 168.422 19C167.898 19 167.492 19.406 167.492 19.922C167.492 20.172 167.602 20.414 167.773 20.594L173.25 25.938L167.773 31.266C167.594 31.453 167.492 31.68 167.492 31.938C167.492 32.453 167.898 32.859 168.422 32.859Z" class="fill-muted" opacity="0.5" />
+    <path d="M1134 33.016C1134.49 33.016 1134.89 32.609 1134.89 32.148V27.258H1139.66C1140.13 27.258 1140.54 26.859 1140.54 26.367C1140.54 25.883 1140.13 25.477 1139.66 25.477H1134.89V20.586C1134.89 20.117 1134.49 19.719 1134 19.719C1133.52 19.719 1133.11 20.117 1133.11 20.586V25.477H1128.34C1127.88 25.477 1127.46 25.883 1127.46 26.367C1127.46 26.859 1127.88 27.258 1128.34 27.258H1133.11V32.148C1133.11 32.609 1133.52 33.016 1134 33.016Z" class="fill-muted" />
+  </svg>
+</div>

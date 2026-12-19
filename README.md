@@ -2,8 +2,9 @@
 
 Source for my personal site: services, project case studies and contact details.
 
-Built with [Astro](https://astro.build) and Tailwind CSS. It's a static site with almost no
-JavaScript, so it's fast and costs nothing to host on Cloudflare Pages.
+Built with [Astro](https://astro.build) and Tailwind CSS. It's a static site: no framework
+runtime, a few small scripts for the animations and the contact brief, and nothing that needs a
+server, so it costs nothing to host on Cloudflare Pages.
 
 ## Run it locally
 
@@ -23,7 +24,8 @@ Node 22.23 or newer.
 | Services, process, experience, achievements, toolkit | `src/data/content.ts` |
 | Projects | `src/content/projects/*.md` |
 | Résumé PDF | `public/Abdul-Muzammil-Resume.pdf` |
-| Project screenshots | `public/images/projects/` |
+| Screenshots in browser and phone frames | `public/images/shots/` (1200×700 desktop, 390×844 phone, WebP) |
+| Social-share images | `public/images/projects/` (JPG or PNG) |
 | Colours and fonts | `src/styles/global.css` (`@theme` and `.dark`) |
 
 ### Adding a project
@@ -45,10 +47,14 @@ features:
   - Second capability
 stack: [Python, Flask]
 value: What changes for the client. No invented numbers.
-image: /images/projects/my-project.jpg     # optional
-images:                                    # optional gallery
-  - src: /images/projects/my-project.jpg
+image: /images/projects/my-project.jpg     # optional, used when the page is shared
+images:                                    # optional; first desktop one goes on the card
+  - src: /images/shots/my-project.webp
     alt: What the screenshot shows
+    url: localhost:5000                    # optional, shown in the browser frame
+  - src: /images/shots/my-project-phone.webp
+    alt: The same screen on a phone
+    device: mobile
 repo: https://github.com/abdulmuzammil134/my-project   # optional
 demo: https://...                                      # optional live demo
 tests: 12                                              # optional
@@ -69,6 +75,13 @@ update `site` in `astro.config.mjs`, `url` in `src/data/site.ts` and the sitemap
 `public/robots.txt`.
 
 ## Notes
+
+- Animations are CSS first and all of them switch off for visitors who ask for reduced motion.
+  Without JavaScript the page still shows everything; only the effects are lost.
+- The contact brief builds an email in the visitor's own mail app. Nothing is sent or stored by
+  the site, so there's no form backend to pay for or secure.
+- The browser and phone frames, the hero grid, the marquee and the border light are adapted
+  from Magic UI (MIT). See `THIRD_PARTY_NOTICES.md`.
 
 - `public/demos/fieldwork-academy/` is a self-contained prototype served as-is.
 - The "try it" widgets on the Clinic Assistant and Ticket Triage pages are browser-only ports of

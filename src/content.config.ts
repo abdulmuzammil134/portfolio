@@ -16,8 +16,18 @@ const projects = defineCollection({
     features: z.array(z.string()),
     stack: z.array(z.string()),
     value: z.string(),
-    image: z.string().optional(),
-    images: z.array(z.object({ src: z.string(), alt: z.string() })).default([]),
+    image: z.string().optional(), // social-share image (JPG or PNG)
+    // screens shown in browser / phone frames; the first desktop one is used on the card
+    images: z
+      .array(
+        z.object({
+          src: z.string(),
+          alt: z.string(),
+          device: z.enum(['desktop', 'mobile']).default('desktop'),
+          url: z.string().optional(),
+        }),
+      )
+      .default([]),
     repo: z.string().optional(),
     demo: z.string().optional(),
     tryIt: z.enum(['clinic', 'triage']).optional(),
