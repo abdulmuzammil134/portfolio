@@ -63,16 +63,18 @@ tests: 12                                              # optional
 
 The build fails with a clear message if a required field is missing.
 
-## Deploying (Cloudflare Pages)
+## Deploying (Cloudflare Workers, static assets)
 
-1. Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git → pick this repo.
-2. Framework preset **Astro**, build command `npm run build`, output directory `dist`.
-3. Every push to `main` redeploys. Turn on Web Analytics in the Pages project for free,
-   cookie-free visitor stats.
+`wrangler.jsonc` tells Cloudflare to serve the built `dist/` folder as static files. There is no
+Worker code, and static-asset requests are free.
 
-If the project name gives a different `*.pages.dev` address, or a custom domain is added later,
-update `site` in `astro.config.mjs`, `url` in `src/data/site.ts` and the sitemap line in
-`public/robots.txt`.
+1. Cloudflare dashboard → Workers & Pages → Create → Import a repository → pick this repo.
+2. Project name `portfolio` (must match `name` in `wrangler.jsonc`), build command
+   `npm run build`, deploy command `npx wrangler deploy` (the default).
+3. Every push to `main` redeploys. The site lives at `portfolio.<your-subdomain>.workers.dev`.
+
+When the final address is known (or a custom domain is added), update `site` in
+`astro.config.mjs`, `url` in `src/data/site.ts` and the sitemap line in `public/robots.txt`.
 
 ## Notes
 
