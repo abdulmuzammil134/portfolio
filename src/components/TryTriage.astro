@@ -1,0 +1,145 @@
+---
+// Browser-only version of ticket-triage's keyword rules. The real service sends the ticket to
+// Claude for structured tags and a draft reply, and uses these rules only as a fallback.
+const samples = [
+  {
+    label: 'Month-end outage',
+    tier: 'Enterprise',
+    subject: 'Month-end report export failing for the whole team',
+    body: "Since this morning every export to Excel fails with a 500 error. It's month end and our controllers need these reports today for the close.",
+  },
+  {
+    label: 'Third email',
+    tier: 'Growth',
+    subject: "Still can't log in - third time asking",
+    body: "This is the third time I'm writing about this. I reset my password twice and SSO still sends me back to the login page. I've been waiting four days. This is ridiculous.",
+  },
+  {
+    label: 'Quiet churn signal',
+    tier: 'Enterprise',
+    subject: 'We will not renew in March',
+    body: "Letting you know we plan to cancel when our contract ends in March. Adoption across our regional teams never took off and we're switching to the module in our ERP.",
+  },
+  {
+    label: 'Simple question',
+    tier: 'Starter',
+    subject: 'How do I schedule a report to email weekly?',
+    body: 'Hi team, how do I set a dashboard to email to my manager every Monday? Thanks!',
+  },
+];
+---
+
+<div class="grid gap-10 lg:grid-cols-[1fr_1.1fr]">
+  <div>
+    <p class="eyebrow">Try it</p>
+    <h2 class="display mt-3 text-4xl">Triage a ticket</h2>
+    <p class="mt-4 leading-relaxed text-muted">
+      Pick a sample or write your own. This runs the service’s fallback keyword rules in your
+      browser. The real service sends the ticket to Claude, which is better at tone and context
+      and also drafts a reply.
+    </p>
+    <div class="mt-6 flex flex-wrap gap-2" id="triage-samples">
+      {samples.map((s, i) => (
+        <button type="button" class="chip hover:border-ink hover:text-ink" data-i={i}>{s.label}</button>
+      ))}
+    </div>
+  </div>
+
+  <form class="card space-y-4 p-6" id="triage-demo" data-samples={JSON.stringify(samples)}>
+    <div class="grid gap-4 sm:grid-cols-[1fr_9rem]">
+      <label class="grid gap-1.5 text-sm text-muted">Subject
+        <input name="subject" class="rounded-xl border border-line bg-paper px-3 py-2 text-ink outline-none focus:border-ink" />
+      </label>
+      <label class="grid gap-1.5 text-sm text-muted">Account tier
+        <select name="tier" class="rounded-xl border border-line bg-paper px-3 py-2 text-ink">
+          <option>Starter</option><option>Growth</option><option>Enterprise</option>
+        </select>
+      </label>
+    </div>
+    <label class="grid gap-1.5 text-sm text-muted">Message
+      <textarea name="body" rows="4" class="rounded-xl border border-line bg-paper px-3 py-2 text-ink outline-none focus:border-ink"></textarea>
+    </label>
+    <button class="btn-primary">Triage</button>
+
+    <div class="hidden rounded-xl border border-line bg-paper p-4" data-result aria-live="polite">
+      <dl class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+        <div><dt class="text-muted">Category</dt><dd class="font-medium" data-f="category"></dd></div>
+        <div><dt class="text-muted">Urgency</dt><dd class="font-medium" data-f="urgency"></dd></div>
+        <div><dt class="text-muted">Sentiment</dt><dd class="font-medium" data-f="sentiment"></dd></div>
+        <div><dt class="text-muted">Effort</dt><dd class="font-medium" data-f="effort"></dd></div>
+      </dl>
+      <p class="mt-4 border-t border-line pt-3 text-sm" data-f="escalate"></p>
+    </div>
+  </form>
+</div>
+
+<script>
+  const KEYWORDS: Record<string, string[]> = {
+    billing: ['invoice', 'charged', 'charge', 'refund', 'payment', 'billing', 'price', 'credit card'],
+    access: ['login', 'log in', 'password', 'locked out', 'sso', 'access', '2fa', 'permission'],
+    bug: ['error', 'broken', 'crash', 'not working', "doesn't work", 'bug', 'fails', 'failed', '500'],
+    cancellation: ['cancel', 'terminate', 'not renew', 'switching to', 'end our contract'],
+    'feature request': ['feature', 'would be great', 'could you add', 'wish', 'suggestion'],
+    'how-to': ['how do i', 'how to', 'where can i', 'is it possible', 'can i'],
+  };
+  const URGENT = ['all users', 'everyone', 'whole team', 'production', 'data loss', 'missing data', 'deadline', 'month end', 'month-end', 'audit', 'asap', 'urgent'];
+  const ANGRY = ['unacceptable', 'ridiculous', 'worst', 'furious', 'terrible', 'joke'];
+  const FRUSTRATED = ['still', 'again', 'frustrat', 'disappoint', 'waiting', 'no response', 'third time', 'second time', 'nobody', 'annoy'];
+  const EFFORT = ['again', 'still', 'already', 'second time', 'third time', 'no response', 'days', 'escalate', 'follow up', 'following up', 'chased'];
+
+  const count = (text: string, words: string[]) => words.filter((w) => text.includes(w)).length;
+
+  function classify(subject: string, body: string) {
+    const text = `${subject}\n${body}`.toLowerCase();
+    const scores = Object.entries(KEYWORDS).map(([k, w]) => [k, count(text, w)] as const);
+    const top = scores.reduce((a, b) => (b[1] > a[1] ? b : a));
+    const category = top[1] ? top[0] : 'other';
+    const angry = count(text, ANGRY);
+    let sentiment = angry ? 'angry' : count(text, FRUSTRATED) ? 'frustrated' : 'neutral';
+    if (sentiment === 'neutral' && /\b(thanks|thank you|great job|love)\b/.test(text)) sentiment = 'positive';
+    const effort = Math.min(5, 1 + count(text, EFFORT) + (angry ? 1 : 0));
+    let urgency = 'normal';
+    if (count(text, URGENT) || category === 'cancellation') urgency = 'urgent';
+    else if (category === 'access' || category === 'bug' || effort >= 4) urgency = 'high';
+    else if (category === 'feature request') urgency = 'low';
+    return { category, sentiment, effort, urgency };
+  }
+
+  function escalate(r: ReturnType<typeof classify>, tier: string) {
+    if (r.category === 'cancellation') return 'Posted to Slack: cancellation risk, the account manager sees it today.';
+    if (r.urgency === 'urgent') return 'Posted to Slack: urgent.';
+    if (r.effort >= 4) return 'Posted to Slack: this customer is working hard to get help.';
+    if (tier === 'Enterprise' && r.urgency === 'high') return 'Posted to Slack: blocked user on an enterprise account.';
+    return 'No Slack ping. It stays in the normal queue.';
+  }
+
+  const form = document.getElementById('triage-demo') as HTMLFormElement;
+  const samples = JSON.parse(form.dataset.samples!);
+  const result = form.querySelector<HTMLElement>('[data-result]')!;
+  const field = (name: string) => form.querySelector<HTMLElement>(`[data-f="${name}"]`)!;
+
+  function run() {
+    const data = new FormData(form);
+    const r = classify(String(data.get('subject')), String(data.get('body')));
+    field('category').textContent = r.category;
+    field('urgency').textContent = r.urgency;
+    field('sentiment').textContent = r.sentiment;
+    field('effort').textContent = `${r.effort}/5`;
+    field('escalate').textContent = escalate(r, String(data.get('tier')));
+    result.classList.remove('hidden');
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    run();
+  });
+  document.querySelectorAll<HTMLButtonElement>('#triage-samples [data-i]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const s = samples[Number(b.dataset.i)];
+      (form.elements.namedItem('subject') as HTMLInputElement).value = s.subject;
+      (form.elements.namedItem('body') as HTMLTextAreaElement).value = s.body;
+      (form.elements.namedItem('tier') as HTMLSelectElement).value = s.tier;
+      run();
+    }),
+  );
+</script>

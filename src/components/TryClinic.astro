@@ -1,0 +1,127 @@
+---
+// Browser-only version of the clinic assistant's FAQ mode: same FAQ, same BM25 search,
+// no server and no AI call. The full app adds Claude-written answers and saves leads.
+import faq from '../data/clinic-faq.md?raw';
+
+const sections: { title: string; body: string }[] = [];
+let current: { title: string; body: string } | null = null;
+for (const line of faq.split(/\r?\n/)) {
+  if (line.startsWith('## ')) {
+    current = { title: line.slice(3).trim(), body: '' };
+    sections.push(current);
+  } else if (current && line.trim()) {
+    current.body += (current.body ? ' ' : '') + line.trim();
+  }
+}
+const examples = ['When are you open on Sunday?', 'How much is a root canal?', 'Do you take insurance?', 'I want to book a cleaning'];
+---
+
+<div class="grid gap-10 lg:grid-cols-[1fr_1.1fr]">
+  <div>
+    <p class="eyebrow">Try it</p>
+    <h2 class="display mt-3 text-4xl">Ask the demo clinic a question</h2>
+    <p class="mt-4 leading-relaxed text-muted">
+      This runs the assistant’s FAQ mode right in your browser: the same FAQ and the same search as
+      the real app, with no server and no AI call. The full version has Claude phrase the answer
+      and saves callback requests for the front desk.
+    </p>
+    <p class="mt-4 text-sm text-muted">Maple Dental Studio is a fictional clinic.</p>
+  </div>
+
+  <div class="card flex h-[30rem] flex-col overflow-hidden" id="clinic-demo" data-sections={JSON.stringify(sections)}>
+    <div class="flex items-center gap-2 border-b border-line px-5 py-3 text-sm font-medium">
+      <span class="h-2 w-2 rounded-full bg-accent"></span> Maple Dental assistant
+    </div>
+    <div class="flex-1 space-y-3 overflow-y-auto p-5" data-log aria-live="polite">
+      <p class="max-w-[85%] rounded-2xl rounded-tl-sm bg-paper px-4 py-2.5 text-sm">Hi! Ask me about timings, fees, treatments or booking.</p>
+    </div>
+    <div class="flex flex-wrap gap-2 px-5 pb-3">
+      {examples.map((q) => <button type="button" class="chip hover:border-ink hover:text-ink" data-example={q}>{q}</button>)}
+    </div>
+    <form class="flex gap-2 border-t border-line p-3" data-form>
+      <label for="clinic-q" class="sr-only">Your question</label>
+      <input id="clinic-q" class="flex-1 rounded-full border border-line bg-paper px-4 py-2 text-sm outline-none focus:border-ink" placeholder="Type a question" maxlength="300" autocomplete="off" />
+      <button class="btn-primary !py-2">Send</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  type Section = { title: string; body: string };
+
+  const STOP = new Set(
+    'a about an and any are as at be by can could do does for from get have how i if in is it like me much my need of on or our please take that the there this to want we what when where which who will with would you your'.split(' '),
+  );
+  const BOOKING = new Set(['book', 'booking', 'appointment', 'slot', 'visit', 'callback', 'schedule']);
+  const EMERGENCY = new Set(['bleeding', 'swelling', 'swollen', 'knocked', 'unbearable', 'severe', 'breathing']);
+
+  const tokenize = (text: string) =>
+    (text.toLowerCase().match(/[a-z0-9]+/g) ?? [])
+      .filter((w) => !STOP.has(w))
+      .map((w) => (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w));
+
+  const root = document.getElementById('clinic-demo')!;
+  const sections: Section[] = JSON.parse(root.dataset.sections!);
+  const docs = sections.map((s) => [...tokenize(s.title), ...tokenize(s.title), ...tokenize(s.body)]);
+  const avg = docs.reduce((n, d) => n + d.length, 0) / docs.length;
+  const df = new Map<string, number>();
+  docs.forEach((d) => new Set(d).forEach((t) => df.set(t, (df.get(t) ?? 0) + 1)));
+  const idf = (t: string) => Math.log(1 + (docs.length - (df.get(t) ?? 0) + 0.5) / ((df.get(t) ?? 0) + 0.5));
+
+  function search(q: string) {
+    const terms = tokenize(q);
+    return docs
+      .map((doc, i) => {
+        let score = 0;
+        for (const t of terms) {
+          const tf = doc.filter((w) => w === t).length;
+          if (tf) score += (idf(t) * tf * 2.4) / (tf + 1.4 * (0.25 + (0.75 * doc.length) / avg));
+        }
+        return { score, section: sections[i] };
+      })
+      .filter((r) => r.score > 0)
+      .sort((a, b) => b.score - a.score);
+  }
+
+  function reply(q: string) {
+    const words = new Set(tokenize(q));
+    if ([...words].some((w) => EMERGENCY.has(w))) {
+      return sections.find((s) => s.title === 'Dental emergencies')!.body;
+    }
+    const hits = search(q);
+    const booking = [...words].some((w) => BOOKING.has(w));
+    if (!hits.length || hits[0].score < 1) {
+      return "I'm not sure about that one. In the real app I'd offer a callback from the front desk here.";
+    }
+    const best = hits[0].section;
+    return best.body + (booking || best.title === 'Booking an appointment' ? '\n\n(The real app now shows a callback form for name, phone and preferred time.)' : '');
+  }
+
+  const log = root.querySelector<HTMLElement>('[data-log]')!;
+  const input = root.querySelector<HTMLInputElement>('input')!;
+
+  function add(text: string, mine: boolean) {
+    const p = document.createElement('p');
+    p.className = mine
+      ? 'ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-ink px-4 py-2.5 text-sm text-paper'
+      : 'max-w-[85%] whitespace-pre-line rounded-2xl rounded-tl-sm bg-paper px-4 py-2.5 text-sm';
+    p.textContent = text;
+    log.appendChild(p);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function ask(q: string) {
+    if (!q.trim()) return;
+    add(q, true);
+    setTimeout(() => add(reply(q), false), 250);
+  }
+
+  root.querySelector('[data-form]')!.addEventListener('submit', (e) => {
+    e.preventDefault();
+    ask(input.value);
+    input.value = '';
+  });
+  root.querySelectorAll<HTMLButtonElement>('[data-example]').forEach((b) =>
+    b.addEventListener('click', () => ask(b.dataset.example!)),
+  );
+</script>
