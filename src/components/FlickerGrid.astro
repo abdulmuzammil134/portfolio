@@ -24,6 +24,7 @@ const { class: className } = Astro.props;
 
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  const init = () => {
   for (const wrap of document.querySelectorAll<HTMLElement>('.flicker')) {
     const canvas = wrap.querySelector('canvas')!;
     const ctx = canvas.getContext('2d');
@@ -66,31 +67,50 @@ const { class: className } = Astro.props;
       draw();
     };
 
+    // one fill colour per pass and globalAlpha per square: far cheaper than a colour string each
     const draw = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const s = SIZE * dpr;
+      ctx.fillStyle = `rgb(${ink})`;
+      const lit: number[] = [];
       for (let c = 0; c < cols; c++) {
+        const x = c * STEP;
+        const dx = x - pointer.x;
+        const nearCol = dx * dx < RADIUS * RADIUS;
         for (let r = 0; r < rows; r++) {
-          const x = c * STEP;
-          const y = r * STEP;
-          const d = Math.hypot(x - pointer.x, y - pointer.y);
-          const near = d < RADIUS ? 1 - d / RADIUS : 0;
-          const base = cells[c * rows + r];
-          if (near > 0) {
-            ctx.fillStyle = `rgba(${accent},${Math.min(0.85, base + near * 0.7)})`;
-          } else {
-            ctx.fillStyle = `rgba(${ink},${base})`;
+          const i = c * rows + r;
+          if (nearCol) {
+            const dy = r * STEP - pointer.y;
+            if (dx * dx + dy * dy < RADIUS * RADIUS) {
+              lit.push(i);
+              continue;
+            }
           }
-          ctx.fillRect(x * dpr, y * dpr, s, s);
+          ctx.globalAlpha = cells[i];
+          ctx.fillRect(x * dpr, r * STEP * dpr, s, s);
         }
       }
+      if (lit.length) {
+        ctx.fillStyle = `rgb(${accent})`;
+        for (const i of lit) {
+          const c = Math.floor(i / rows);
+          const r = i % rows;
+          const near = 1 - Math.hypot(c * STEP - pointer.x, r * STEP - pointer.y) / RADIUS;
+          ctx.globalAlpha = Math.min(0.85, cells[i] + near * 0.7);
+          ctx.fillRect(c * STEP * dpr, r * STEP * dpr, s, s);
+        }
+      }
+      ctx.globalAlpha = 1;
     };
 
+    const FRAME = 1000 / 24; // the flicker is slow, so 24 frames a second is plenty
     const tick = (t: number) => {
       if (!visible || document.hidden) {
         frame = 0;
         return;
       }
+      frame = requestAnimationFrame(tick);
+      if (t - last < FRAME) return;
       const dt = Math.min((t - last) / 1000, 0.1);
       last = t;
       const p = CHANCE * dt;
@@ -98,7 +118,6 @@ const { class: className } = Astro.props;
         if (Math.random() < p) cells[i] = Math.random() * MAX;
       }
       draw();
-      frame = requestAnimationFrame(tick);
     };
     const start = () => {
       if (still || frame) return;
@@ -133,4 +152,10 @@ const { class: className } = Astro.props;
       });
     }
   }
+  };
+
+  // start after load, when the browser is idle, so it never competes with the first paint
+  const later = () => ('requestIdleCallback' in window ? requestIdleCallback(init, { timeout: 2000 }) : setTimeout(init, 300));
+  if (document.readyState === 'complete') later();
+  else addEventListener('load', later, { once: true });
 </script>
