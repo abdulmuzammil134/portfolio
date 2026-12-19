@@ -3,7 +3,7 @@ export const site = {
   name: 'Abdul Muzammil',
   role: 'AI automation & internal tools',
   location: 'Hyderabad, India',
-  url: 'https://abdulmuzammil.pages.dev',
+  url: 'https://portfolio.abdulmuzammil134.workers.dev',
   email: 'abdulmuzammil134@gmail.com',
   // A Cal.com or Calendly link for a 20-minute intro call. Until it's set, the button opens email.
   booking: '',
